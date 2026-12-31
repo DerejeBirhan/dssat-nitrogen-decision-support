@@ -11,6 +11,23 @@ DSSAT Seasonal Analysis and Decision Support is an interactive post-simulation r
 
 The application integrates statistical analysis and multi-criteria decision analysis (MCDA), allowing researchers to evaluate crop productivity, environmental performance, seasonal variability, and management trade-offs without modifying the underlying code.
 
+## Native DSSAT variable dictionary
+
+The application integrates the native DSSAT DATA.CDE
+variable dictionary to provide:
+
+- Automatic recognition of DSSAT variable codes.
+- Full scientific variable descriptions and measurement units.
+- Searchable and dynamic response variable selection.
+- Descriptive variable labels in statistical tables and figures.
+- Support for user-supplied DATA.CDE files.
+- Compatibility with different crop models and DSSAT versions
+  through version-specific dictionaries.
+- Preservation of original DSSAT variable codes and numerical values.
+
+The default reference contains 217 variable definitions
+extracted from the SUMMARY section of DSSAT v4.8 DATA.CDE.
+
 ## Online application
 
 [**Open DSSAT Seasonal Analysis and Decision Support**](https://derejebirhan.github.io/dssat-seasonal-analysis-decision-support/)
