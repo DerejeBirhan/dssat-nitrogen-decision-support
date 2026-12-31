@@ -12,26 +12,82 @@ function table(parent, title, data){if(!data.length)return;parent.append(element
 function save(url,name){let a=document.createElement('a');a.href=url;a.download=name;a.click()}
 function csv(rows){if(!rows.length)return '';let keys=[...new Set(rows.flatMap(r=>Object.keys(r)))];let esc=v=>{let s=String(v??'');if(typeof v==='string'&&/^[=+\-@\t\r]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'};return [keys.map(esc).join(','),...rows.map(r=>keys.map(k=>esc(r[k])).join(','))].join('\r\n')}
 export function initStats(getContext){
- let results=[],catalog=[],lastContext='',exportRows=[];
+ let results=[],catalog=[],lastContext='',exportRows=[],selected=new Set(),draft=new Set();
  for(let [key,name] of graphOptions)check($('statGraphs'),key,name,['bar','diagnostics'].includes(key));
  const message=(msg,warning=false)=>{$('statMessage').hidden=!msg;$('statMessage').className=warning?'warning':'notice';$('statMessage').textContent=msg};
  function invalidate(){results=[];exportRows=[];$('statResults').replaceChildren();$('statExport').disabled=true;message('')}
+ const dialog=$('statVariableDialog'),limit=20;
+ function updateSelection(){
+   $('statVariableSummary').textContent=selected.size+' selected · '+catalog.length+' available';
+   $('statSelectedVariables').replaceChildren();
+   for(let code of selected)$('statSelectedVariables').append(element('span',code,'variable-chip'));
+   $('statChooseVariables').disabled=!catalog.length;
+   $('statRun').disabled=!selected.size||getContext().ids.length<2;
+ }
+ function visibleVariables(){
+   let query=$('statVariableSearch').value.trim().toLowerCase();
+   return catalog.filter(v=>!query||(v.code+' '+v.name).toLowerCase().includes(query));
+ }
+ function pickerStatus(){
+   let visible=visibleVariables(),additional=visible.filter(v=>!draft.has(v.code)).length;
+   $('statVariableCount').textContent=draft.size+' / '+limit+' selected · '+visible.length+' shown';
+   $('statSelectVisible').disabled=!additional||draft.size+additional>limit;
+   $('statClearVariables').disabled=!draft.size;
+   $('statVariableApply').disabled=!draft.size;
+   $('statVariableEmpty').hidden=visible.length>0;
+   $('statVariableLimit').textContent=draft.size>=limit?'Selection limit reached (20). Deselect a variable to add another.':draft.size+additional>limit?'Too many visible fields to select together. Search or select individual fields (maximum 20).':'Select up to 20 responses per analysis.';
+   for(let input of $('statVariables').querySelectorAll('input'))input.disabled=!input.checked&&draft.size>=limit;
+ }
+ function renderPicker(){
+   $('statVariables').replaceChildren();
+   for(let v of visibleVariables()){
+     let input=check($('statVariables'),v.code,v.code,draft.has(v.code),v.name+' · '+v.valid+' records');
+     input.addEventListener('change',()=>{
+       if(input.checked&&draft.size<limit)draft.add(v.code);
+       else if(!input.checked)draft.delete(v.code);
+       input.checked=draft.has(v.code);
+       pickerStatus();
+     });
+   }
+   pickerStatus();
+ }
+ $('statChooseVariables').onclick=()=>{
+   draft=new Set(selected);
+   $('statVariableSearch').value='';
+   renderPicker();
+   dialog.showModal();
+   $('statVariableSearch').focus();
+ };
+ $('statVariableSearch').addEventListener('input',renderPicker);
+ $('statSelectVisible').onclick=()=>{
+   let visible=visibleVariables();
+   if(new Set([...draft,...visible.map(v=>v.code)]).size<=limit){
+     visible.forEach(v=>draft.add(v.code));renderPicker();
+   }
+ };
+ $('statClearVariables').onclick=()=>{draft.clear();renderPicker()};
+ $('statVariableCancel').onclick=$('statVariableClose').onclick=()=>dialog.close();
+ $('statVariableApply').onclick=()=>{
+   if(!draft.size)return;
+   selected=new Set(catalog.filter(v=>draft.has(v.code)).map(v=>v.code));
+   invalidate();updateSelection();dialog.close();
+ };
  function refresh(reset=false){
-   let s=getContext(),has=s.rows.length>0;let previous=checked('statVariables'),prevControl=$('statControl').value;
-   invalidate();$('statsEmpty').hidden=has;$('statsConfig').hidden=!has;if(!has){lastContext='';return}
+   let s=getContext(),has=s.rows.length>0;let previous=[...selected],prevControl=$('statControl').value;
+   invalidate();$('statsEmpty').hidden=has;$('statsConfig').hidden=!has;if(dialog.open)dialog.close();if(!has){lastContext='';catalog=[];selected.clear();updateSelection();return}
    let scope=s.rows.filter(r=>s.ids.includes(r.TRNO)),key=s.fileName+'|'+s.experiment;
    catalog=detectVariables(scope);$('statVariables').replaceChildren();
    let available=catalog.map(v=>v.code),defaults=(!reset&&key===lastContext)?previous.filter(v=>available.includes(v)):['HWAH','NLCM'].filter(v=>available.includes(v));
    if(!defaults.length&&available.length)defaults=[available[0]];lastContext=key;
-   catalog.forEach(v=>check($('statVariables'),v.code,v.code,defaults.includes(v.code),v.name+' · '+v.valid+' records'));
+   selected=new Set(defaults);updateSelection();
    $('statControl').replaceChildren();labels(scope).forEach(t=>{let o=element('option',t.label);o.value=t.id;$('statControl').append(o)});if([...$('statControl').options].some(o=>o.value===prevControl))$('statControl').value=prevControl;
-   $('statRun').disabled=!catalog.length||s.ids.length<2;if(!catalog.length)message('No eligible numerical response fields in selected treatments.',true);else if(s.ids.length<2)message('Select at least two treatments for analysis.',true)
+   $('statRun').disabled=!selected.size||s.ids.length<2;if(!catalog.length)message('No eligible numerical response fields in selected treatments.',true);else if(s.ids.length<2)message('Select at least two treatments for analysis.',true)
  }
  $('statMethod').onchange=()=>{$('independenceLabel').hidden=$('statMethod').value!=='oneway';invalidate()};
  $('statPost').onchange=()=>{$('statControlBox').hidden=$('statPost').value!=='dunnett';invalidate()};
- for(let id of ['statVariables','statGraphs','statAlpha','statControl','statIndependent','statCommon','statLetters','statWidth','statHeight'])$(id).addEventListener('change',invalidate);
+ for(let id of ['statGraphs','statAlpha','statControl','statIndependent','statCommon','statLetters','statWidth','statHeight'])$(id).addEventListener('change',invalidate);
  function run(){
-   invalidate();let s=getContext(),responses=checked('statVariables'),graphs=checked('statGraphs'),method=$('statMethod').value,post=$('statPost').value,alpha=+$('statAlpha').value,control=+$('statControl').value,common=$('statCommon').checked;
+   invalidate();let s=getContext(),responses=[...selected],graphs=checked('statGraphs'),method=$('statMethod').value,post=$('statPost').value,alpha=+$('statAlpha').value,control=+$('statControl').value,common=$('statCommon').checked;
    let width=+$('statWidth').value,height=+$('statHeight').value,letters=$('statLetters').checked;
    if(!responses.length){message('Choose at least one response variable.',true);return}
    if(method==='oneway'&&!$('statIndependent').checked){message('Confirm independent observations before running one-way ANOVA.',true);return}

@@ -9,7 +9,17 @@
 <div class="intro"><div><h2>Statistical analysis &amp; visualization</h2><p>Compare selected numerical DSSAT responses across treatments.</p></div></div>
 <div id="statsEmpty" class="empty"><h2>Choose a seasonal output file</h2><p>Use the shared simulation input to start.</p><button id="statsDemo" class="primary">Load example</button></div>
 <div id="statsConfig" hidden>
-<section class="stat-config"><h3>Analysis options</h3><div class="stat-fields"><div><label>Response variables</label><div id="statVariables" class="checks stat-vars"></div><p class="muted">Numeric output fields detected from the selected treatments. Verify definitions and units.</p></div>
+<section class="stat-config"><h3>Analysis options</h3><div class="stat-fields"><div><label for="statChooseVariables">Response variables</label><button type="button" id="statChooseVariables" class="secondary variable-trigger" aria-haspopup="dialog">Choose response variables…</button><p id="statVariableSummary" class="muted" aria-live="polite"></p><div id="statSelectedVariables" class="variable-chips"></div>
+<p class="muted">Choose numerical fields detected in the selected treatments. Verify definitions and units.</p>
+<dialog id="statVariableDialog" aria-labelledby="statVariableTitle">
+  <div class="row variable-heading"><h3 id="statVariableTitle">Select response variables</h3><button id="statVariableClose" type="button" class="link" aria-label="Close without applying">✕</button></div>
+  <label for="statVariableSearch">Search by DSSAT code or description</label>
+  <input id="statVariableSearch" type="search" placeholder="e.g. HWAM, yield, nitrogen" autocomplete="off">
+  <div class="row variable-tools"><span id="statVariableCount" class="muted" aria-live="polite"></span><button id="statSelectVisible" type="button" class="link">Select visible</button><button id="statClearVariables" type="button" class="link">Clear all</button></div>
+  <div id="statVariables" class="checks stat-vars"></div><p id="statVariableEmpty" class="muted" hidden>No matching numerical fields.</p>
+  <p id="statVariableLimit" class="muted">Select up to 20 responses per analysis.</p>
+  <div class="row variable-actions"><button type="button" id="statVariableCancel" class="secondary">Cancel</button><button type="button" id="statVariableApply" class="primary">Apply selection</button></div>
+</dialog></div>
 <div><label for="statMethod">ANOVA model</label><select id="statMethod"><option value="block">Additive environment-season block ANOVA</option><option value="oneway">One-way ANOVA (independent, balanced)</option></select>
 <label class="option" id="independenceLabel" hidden><input type="checkbox" id="statIndependent"> I confirm independent observations.</label>
 <label for="statPost">Post-hoc test</label><select id="statPost"><option value="tukey">Tukey HSD</option><option value="holm">Holm-adjusted t comparisons</option><option value="bonferroni">Bonferroni-adjusted t comparisons</option><option value="dunnett">Dunnett (vs control)</option><option value="lsd">Protected Fisher LSD</option><option value="none">None (ANOVA only)</option></select>
