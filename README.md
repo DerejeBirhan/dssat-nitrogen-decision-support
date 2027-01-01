@@ -34,6 +34,12 @@ extracted from the SUMMARY section of DSSAT v4.8 DATA.CDE.
 
 The web application operates directly in the browser without requiring Python, R, software installation, or a ChatGPT subscription. Simulation data are processed locally within the browser rather than uploaded to a server by the application.
 
+## User documentation
+
+- [Illustrated User Guide](docs/USER_GUIDE.md)
+- [Download PDF User Manual](docs/DSSAT_Complete_User_Guide.pdf)
+- [MCDA Conceptual Framework](docs/MCDA_Framework.png)
+
 ## Key features
 
 ### 1. Dynamic DSSAT data processing
